@@ -743,21 +743,12 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       //Value that will be returned to caller if the parse is successful.
    size_t nelem = in_buf.Nelem();
       //Number of bytes in the passed in_buf.
-   constexpr int64_t i32_min = -2147483648;
-      //Minimum value for a 32-bit signed integer.
    constexpr int64_t i32_min_abs = 2147483648;
       //Absolute value of minimum value for a 32-bit signed integer.
-   constexpr int64_t i32_max = -2147483647;
+   constexpr int64_t i32_max = 2147483647;
       //Maximum value for a 32-bit signed integer.
    size_t i;
       //Index of byte from buffer being examined.
-   int64_t test_integer;
-      //64-bit signed integer used to calculate a running total as digits
-      //are analyzed.  It will be detected when/if this goes outside the
-      //bounds of a 32-bit signed integer, and at that point it would
-      //be clear that this is not a 32-bit signed integer.
-   bool minus_sign_found = false;
-      //True if a leading '-' was found, false otherwise.
 
    //Note:  Algorithm used is to form the integer using the traditional
    //       multiply-and-add algorithm, but to do it with a signed 64-bit integer,
@@ -776,42 +767,152 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       i = in_start;
       out_end = in_start;
 
-      //Try to absorb a single '-', if it is there.  Valid access guaranteed by test above.
+      std::cout << "In parse." << std::endl;
+
       if (in_buf[i] == (uint8_t)'-')
       {
+         //Starts with a '-' sign.
          i++;
 
-         minus_sign_found = true;
-
-
-         //Try to absorb the second slash, if it is there.
-         if ((i < nelem) && (in_buf[i] == (uint8_t)'/'))
+         if (i >= nelem)
          {
-            i++;
+            //Ran out of buffer after only the '-' sign.  Not a valid integer.
+            out_end = i;
+            rv_found = true;
+            //i_rv set up in variable initialization.
+         }
+         else if (in_buf[i] == (uint8_t)'0')
+         {
+            //'-' sign followed by '0'.  Never valid.
+            out_end = i;
+            rv_found = true;
+            //i_rv set up in variable initialization.
+         }
+         else if (LgCppDd_CharfIsDigit(in_buf[i]))
+         {
+            int64_t test_integer;
+            //64-bit signed integer used to calculate a running total as digits
+            //are analyzed.  It will be detected when/if this goes outside the
+            //bounds of a 32-bit signed integer, and at that point it would
+            //be clear that this is not a 32-bit signed integer.
+            bool overflow_flag = false;
 
-            //The second slash was there.  Advance until end of line or end of buffer.  It is
-            //possible that there are no bytes to consume.
-            while ((i < nelem) && ((in_buf[i] != 13) && (in_buf[i] != 10)))
+            std::cout << "L" << __LINE__ << std::endl;
+
+            //'-' sign followed by non-zero digit.  Parse until success or overflow.
+            test_integer = 0;
+
+            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
             {
+               test_integer *= 10;
+               test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
+
+               if (test_integer > i32_min_abs)
+                  overflow_flag = true;
+
                i++;
+            }
+
+            if (!overflow_flag)
+            {
+               //Exited due to running out of digits, either end of buffer or character identity.  Valid integer.
+               out_end = i;
+               i_rv = (int32_t)test_integer;
+               i_rv = -i_rv;
+               rv_found = true;
+            }
+            else
+            {
+               //Overflow.  Not a valid i32.  Parse failure.
+               out_end = in_start;
+               rv_found = false;
+               //i_rv set up in variable initialization.
             }
          }
          else
          {
-            //The second slash wasn't there.  Have to reset i for a failure return.
-            i = in_start;
+            //'-' sign followed by non-digit.  Not a valid integer.
+            out_end = i;
+            rv_found = true;
+            //i_rv set up in variable initialization.
+         }
+      }
+      else if (LgCppDd_CharfIsDigit(in_buf[i]))
+      {
+         //First byte is a digit.
+
+         if (in_buf[i] == (uint8_t)'0')
+         {
+            //The first digit is '0'.
+            i++;
+
+            if (i >= nelem)
+            {
+               //Out of buffer, '0' was the only digit.  '0' is a correctly-formed integer.
+               out_end = i;
+               rv_found = true;
+               //i_rv set up in variable initialization.
+            }
+            else if (!LgCppDd_CharfIsDigit(in_buf[i]))
+            {
+               //This is valid.  '0' was the only digit.  '0' is a correctly-formed integer.
+               out_end = i;
+               rv_found = true;
+               //i_rv set up in variable initialization.
+            }
+            else
+            {
+               //Not out of buffer, and next character, after a leading '0' is a digit.  Malformed
+               //integer, not valid.
+               out_end = in_start;
+               rv_found = false;
+            }
+         }
+         else
+         {
+            int64_t test_integer;
+               //64-bit signed integer used to calculate a running total as digits
+               //are analyzed.  It will be detected when/if this goes outside the
+               //bounds of a 32-bit signed integer, and at that point it would
+               //be clear that this is not a 32-bit signed integer.
+            bool overflow_flag = false;
+
+            //First character is a non-'0' digit.  There is no preceding '-' sign.  So, this will parse
+            //as a positive integer.
+            test_integer = 0;
+
+            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
+            {
+               test_integer *= 10;
+               test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
+
+               if (test_integer > i32_max)
+                  overflow_flag = true;
+
+               i++;
+            }
+
+            if (!overflow_flag)
+            {
+               //Exited due to running out of digits, either end of buffer or character identity.  Valid integer.
+               out_end = i;
+               i_rv = (int32_t)test_integer;
+               rv_found = true;
+            }
+            else
+            {
+               //Overflow.  Not a valid i32.  Parse failure.
+               out_end = in_start;
+               rv_found = false;
+               //i_rv set up in variable initialization.
+            }
          }
       }
       else
       {
-         //The first slash was not there, so will fail.
-      }
-
-      if (i != in_start)
-      {
-         //At least one byte was consumed.
-         rv_found = true;
-         out_end = i;
+         //There has been no '-' sign, and the first digit is not '0'.  This is not an integer.
+         out_end = in_start;
+         rv_found = false;
       }
    }
 

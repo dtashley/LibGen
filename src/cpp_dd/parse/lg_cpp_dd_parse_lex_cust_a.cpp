@@ -155,6 +155,7 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
       i = 0;
       line_no = 1;
       column_no = 1;
+      int32_t out_int32;
 
       while ((i < n) && (!exit_flag))
       {
@@ -335,6 +336,32 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
                element_to_add.tokentype = LgCppDdParseCustLexATokenType::Identifier;
                element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
                element_to_add.i32 = 0;
+               element_to_add.charnum = i + 1;
+               element_to_add.linenum = line_no;
+               element_to_add.columnnum = column_no;
+
+               //Add the record.
+               m_tokenlist.push_back(element_to_add);
+            }
+
+            column_no += (tentative_token_end - i);
+            i = tentative_token_end;
+         }
+         else if (LgPrdpBu8Parse32BitSignedInteger(in_buf, i, tentative_token_end, nullptr, &out_int32))
+         {
+            //Identifier was found.  This is a token.
+            if (local_debug)
+            {
+               std::cout << "LgCppDdParseLexCustA::Parse(): Identifier, IntSigned32: " << i << " end: " << tentative_token_end << std::endl;
+            }
+
+            {
+               tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
+
+               //Form up the record to be added.
+               element_to_add.tokentype = LgCppDdParseCustLexATokenType::IntSigned32;
+               element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
+               element_to_add.i32 = out_int32;
                element_to_add.charnum = i + 1;
                element_to_add.linenum = line_no;
                element_to_add.columnnum = column_no;
