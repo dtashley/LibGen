@@ -707,8 +707,8 @@ bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size
 
 
 /*!
- * \brief Attempts to parse a C++ comment.  This would start with "//" and extend until the end of
- *        the line, but not include EOL characters.
+ * \brief Attempts to parse a 32-bit signed integer.  This would be an optional '-' followed by
+ *        digits only (no commas or spaces).  A '+' is not allowed.
  *
  * \param[in]     in_buf         The buffer to parse.
  * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
@@ -723,6 +723,9 @@ bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size
  *                               nullptr is a valid value, and is a signal that the caller has no
  *                               interest in receiving the value through the parameter list (it is
  *                               still provided as a return value from the function).
+ * \param[out]    out_int32      If successful (function returns true), the integer parsed, otherwise this
+ *                               value will be 0. nullptr is a valid value, and is a signal that the
+                                 caller has no interest in receiving the parsed value.
  *
  * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
  *                               of out_found).
@@ -734,9 +737,32 @@ bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size
 bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found, int32_t *out_int32)
 {
    bool rv_found = false;
+      //Value that will be returned to caller, both through the parameter list
+      //and through *out_found.
+   int32_t i_rv = 0;
+      //Value that will be returned to caller if the parse is successful.
    size_t nelem = in_buf.Nelem();
+      //Number of bytes in the passed in_buf.
+   constexpr int64_t i32_min = -2147483648;
+      //Minimum value for a 32-bit signed integer.
+   constexpr int64_t i32_min_abs = 2147483648;
+      //Absolute value of minimum value for a 32-bit signed integer.
+   constexpr int64_t i32_max = -2147483647;
+      //Maximum value for a 32-bit signed integer.
    size_t i;
+      //Index of byte from buffer being examined.
+   int64_t test_integer;
+      //64-bit signed integer used to calculate a running total as digits
+      //are analyzed.  It will be detected when/if this goes outside the
+      //bounds of a 32-bit signed integer, and at that point it would
+      //be clear that this is not a 32-bit signed integer.
+   bool minus_sign_found = false;
+      //True if a leading '-' was found, false otherwise.
 
+   //Note:  Algorithm used is to form the integer using the traditional
+   //       multiply-and-add algorithm, but to do it with a signed 64-bit integer,
+   //       and then to realize the number can't be parsed as a 32-bit signed
+   //       integer when it goes outside those bounds.
    if (in_start >= nelem)
    {
       //The start index is one past the buffer (buffer exhausted), or even larger (invalid
@@ -750,10 +776,13 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       i = in_start;
       out_end = in_start;
 
-      //Try to absorb a single slash, if it is there.  Valid access guaranteed by test above.
-      if (in_buf[i] == (uint8_t)'/')
+      //Try to absorb a single '-', if it is there.  Valid access guaranteed by test above.
+      if (in_buf[i] == (uint8_t)'-')
       {
          i++;
+
+         minus_sign_found = true;
+
 
          //Try to absorb the second slash, if it is there.
          if ((i < nelem) && (in_buf[i] == (uint8_t)'/'))
@@ -785,6 +814,9 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
          out_end = i;
       }
    }
+
+   if (out_int32)
+      *out_int32 = i_rv;
 
    if (out_found)
       *out_found = rv_found;
