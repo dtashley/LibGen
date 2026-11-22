@@ -42,6 +42,7 @@
 
 #include "lg_cpp_dd_parse_lex_cust_a.hpp"
 
+#include "lg_cpp_cm_fio.hpp"
 #include "lg_cpp_dd_charf.hpp"
 #include "lg_cpp_dd_parse_rdp_buf_uint8.hpp"
 #include "lg_cpp_dd_rpt_errlst_cd_a.hpp"
@@ -364,4 +365,150 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
    if (out_success)
       *out_success = rv;
    return rv;
+}
+
+
+/*!
+ * \brief Emits the record of an individual token to the specified output stream, using text
+ *        suitable for console-mode output.
+ *
+ * \param[in]     in_output_stream               The stream on which to output.
+ * \param[in]     in_token                       Reference to the token record to emit.
+ * \param[in]     in_tokenidx                    The index of the token in the std::vector, first element
+ *                                               is [0].
+ * \param[in]     in_ntokens                     The number of tokens in the list.
+ 
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+static void LgCppDdParseLexCustA_EmitTokenToStreamText(std::ostream& in_output_stream, const tLgCppDdParseLexCustAStruct &in_token, size_t in_tokenidx, size_t in_n_tokens)
+{
+   std::string token_str;
+
+   //Index
+   in_output_stream << "token [" << in_tokenidx << "], " << in_tokenidx+1 << "/" << in_n_tokens;
+
+   //Token type.
+   LgCppDdParseLexCustA_TokenTypeToString(in_token.tokentype, token_str);
+   in_output_stream << ", tokentype: " << token_str;
+
+   //Token text.
+   in_output_stream << ", tokentext: \"" << in_token.tokentext << "\"";
+
+   //Integer equivalent.
+   in_output_stream << ", i32: " << in_token.i32;
+
+   //Character number.
+   in_output_stream << ", charnum: " << in_token.charnum;
+
+   //Line number.
+   in_output_stream << ", linenum: " << in_token.linenum;
+
+   //Column number.
+   in_output_stream << ", columnnum: " << in_token.columnnum;
+
+   in_output_stream << std::endl;
+}
+
+
+/*!
+ * \brief Emits the list of parsed tokens associated with a parser instance to the specified output stream, using text
+ *        suitable for console-mode output.
+ *
+ * \param[in]     in_output_stream               The stream on which to output.
+ * \param[in]     in_title                       The title to use.  If the empty string is passed, no title will be
+ *                                               printed.
+
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+void LgCppDdParseLexCustA::EmitTokenListToStreamText(std::ostream& in_output_stream, const std::string in_title)
+{
+   size_t n_in_list;
+      //Number of elements in the list.
+
+   //Figure out how many elements in the list.
+   n_in_list = m_tokenlist.size();
+
+   //If there is a title, print it.
+   if (in_title.size())
+   {
+      in_output_stream << in_title << std::endl;
+      LgCppCm_FioHlineStream(in_output_stream);
+   }
+
+   if (!n_in_list)
+   {
+      in_output_stream << "No elements." << std::endl;
+   }
+   else
+   {
+      for (const auto& token : m_tokenlist)
+      {
+         LgCppDdParseLexCustA_EmitTokenToStreamText(in_output_stream, token, &token - &m_tokenlist[0], n_in_list);
+      }
+   }
+
+   LgCppCm_FioHlineStream(in_output_stream);
+}
+
+
+/*!
+ * \brief Maps from enumeration of type LgCppDdParseCustLexATokenType to the text of the enumeration
+ *        constant.
+ *
+ * \param[in]     in_type                  The enumeration constant to retrive the associated string for.
+ * \param[out]    out_str                  The string associated with the enumeration constant, or "<illegal_value>"
+ *                                         if the value is not valid as a type of warning/error.
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+void LgCppDdParseLexCustA_TokenTypeToString(const LgCppDdParseCustLexATokenType in_type, std::string& out_str)
+{
+   switch (in_type)
+   {
+      case LgCppDdParseCustLexATokenType::Undefined:
+         out_str = "Undefined";
+         break;
+      case LgCppDdParseCustLexATokenType::Comma:
+         out_str = "Comma";
+         break;
+      case LgCppDdParseCustLexATokenType::Colon:
+         out_str = "Colon";
+         break;
+      case LgCppDdParseCustLexATokenType::BraceLeft:
+         out_str = "BraceLeft";
+         break;
+      case LgCppDdParseCustLexATokenType::BraceRight:
+         out_str = "BraceRight";
+         break;
+      case LgCppDdParseCustLexATokenType::BracketLeft:
+         out_str = "BracketLeft";
+         break;
+      case LgCppDdParseCustLexATokenType::BracketRight:
+         out_str = "BracketRight";
+         break;
+      case LgCppDdParseCustLexATokenType::Identifier:
+         out_str = "Identifier";
+         break;
+      case LgCppDdParseCustLexATokenType::DoubleQuotedString:
+         out_str = "DoubleQuotedString";
+         break;
+      case LgCppDdParseCustLexATokenType::IntSigned32:
+         out_str = "IntSigned32";
+         break;
+      case LgCppDdParseCustLexATokenType::IntegerBlob:
+         out_str = "IntegerBlob";
+         break;
+      case LgCppDdParseCustLexATokenType::Blob:
+         out_str = "Blob";
+         break;
+      default:
+         out_str = "<illegal_value>";
+         break;
+   }
 }

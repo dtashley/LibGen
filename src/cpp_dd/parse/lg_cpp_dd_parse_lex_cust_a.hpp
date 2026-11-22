@@ -116,11 +116,14 @@ private:
 #else
 public:
 #endif
-    std::vector<tLgCppDdParseLexCustAStruct> m_tokenlist;
-       //!< The array of records, one per leaf node.
+   std::vector<tLgCppDdParseLexCustAStruct> m_tokenlist;
+   //!< The array of records, one per leaf node.
 public:
    LgCppDdParseLexCustA() noexcept;
    ~LgCppDdParseLexCustA() noexcept;
    bool Parse(const LgBufUint8& in_buf, bool* out_success, LgCppDdErrlistCdA& out_warnings_and_errors);
+   void EmitTokenListToStreamText(std::ostream& in_output_stream, const std::string in_title = "");
 };
+
+extern void LgCppDdParseLexCustA_TokenTypeToString(const LgCppDdParseCustLexATokenType in_type, std::string& out_str);
 #endif
