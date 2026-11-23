@@ -804,11 +804,12 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       //Value that will be returned to caller, both through the parameter list
       //and through *out_found.
    int32_t i_rv = 0;
-      //Value that will be returned to caller if the parse is successful.
+      //int32_t value that will be returned to caller if the parse is successful.
    size_t nelem = in_buf.Nelem();
       //Number of bytes in the passed in_buf.
    constexpr int64_t i32_min_abs = 2147483648;
-      //Absolute value of minimum value for a 32-bit signed integer.
+      //Absolute value of minimum value for a 32-bit signed integer.  The actual minimum value
+      //is -2,147,483,648.
    constexpr int64_t i32_max = 2147483647;
       //Maximum value for a 32-bit signed integer.
    size_t i;
@@ -824,14 +825,13 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       //start value).  In either case, the return value is false and out_end will be set
       //to one past the end of the buffer.
       out_end = nelem;
+      rv_found = false;
    }
    else
    {
       //Possible to parse.
       i = in_start;
       out_end = in_start;
-
-      std::cout << "In parse." << std::endl;
 
       if (in_buf[i] == (uint8_t)'-')
       {
@@ -855,18 +855,16 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
          else if (LgCppDd_CharfIsDigit(in_buf[i]))
          {
             int64_t test_integer;
-            //64-bit signed integer used to calculate a running total as digits
-            //are analyzed.  It will be detected when/if this goes outside the
-            //bounds of a 32-bit signed integer, and at that point it would
-            //be clear that this is not a 32-bit signed integer.
+               //64-bit signed integer used to calculate a running total as digits
+               //are analyzed.  It will be detected when/if this goes outside the
+               //bounds of a 32-bit signed integer, and at that point it would
+               //be clear that this is not a 32-bit signed integer.
             bool overflow_flag = false;
-
-            std::cout << "L" << __LINE__ << std::endl;
 
             //'-' sign followed by non-zero digit.  Parse until success or overflow.
             test_integer = 0;
 
-            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
+            while ((i < nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
             {
                test_integer *= 10;
                test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
@@ -882,7 +880,7 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
                //Exited due to running out of digits, either end of buffer or character identity.  Valid integer.
                out_end = i;
                i_rv = (int32_t)test_integer;
-               i_rv = -i_rv;
+               i_rv = -i_rv; //Handle leading '-'.
                rv_found = true;
             }
             else
@@ -896,15 +894,14 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
          else
          {
             //'-' sign followed by non-digit.  Not a valid integer.
-            out_end = i;
-            rv_found = true;
+            out_end = in_start;
+            rv_found = false;
             //i_rv set up in variable initialization.
          }
       }
       else if (LgCppDd_CharfIsDigit(in_buf[i]))
       {
          //First byte is a digit.
-
          if (in_buf[i] == (uint8_t)'0')
          {
             //The first digit is '0'.
@@ -945,7 +942,7 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
             //as a positive integer.
             test_integer = 0;
 
-            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
+            while ((i < nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
             {
                test_integer *= 10;
                test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
@@ -974,7 +971,7 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
       }
       else
       {
-         //There has been no '-' sign, and the first digit is not '0'.  This is not an integer.
+         //There has been no '-' sign, and the first byte is not a digit.  This is not an integer.
          out_end = in_start;
          rv_found = false;
       }
@@ -991,7 +988,9 @@ bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start,
 
 
 /*!
- * \brief Attempts to parse an integer blob.  This would be an optional '-' followed by
+ * \brief Attempts to parse an integer blob.  An "integer blob" is a valid integer (from a string
+ *        parsing point of view) that out out of the range to be represented in any of the 
+ *        defined fixed-size types.  This would be an optional '-' followed by
  *        digits only (no commas or spaces), with no leading '0' allowed.  A '+' is not allowed.
  *        A blob is a properly-formatted integer of any length.  No attempt is made to
  *        parse the integer into a value.
@@ -1051,62 +1050,31 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
          if (i >= nelem)
          {
             //Ran out of buffer after only the '-' sign.  Not a valid integer.
-            out_end = i;
-            rv_found = true;
+            out_end = in_start;
+            rv_found = false;
          }
          else if (in_buf[i] == (uint8_t)'0')
          {
             //'-' sign followed by '0'.  Never valid.
-            out_end = i;
-            rv_found = true;
+            out_end = in_start;
+            rv_found = false;
          }
          else if (LgCppDd_CharfIsDigit(in_buf[i]))
          {
-            int64_t test_integer;
-            //64-bit signed integer used to calculate a running total as digits
-            //are analyzed.  It will be detected when/if this goes outside the
-            //bounds of a 32-bit signed integer, and at that point it would
-            //be clear that this is not a 32-bit signed integer.
-            bool overflow_flag = false;
-
-            std::cout << "L" << __LINE__ << std::endl;
-
-            //'-' sign followed by non-zero digit.  Parse until success or overflow.
-            test_integer = 0;
-
-            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
+            //'-' sign followed by non-zero digit.  Parse until run out of digits.
+            while ((i < nelem) && (LgCppDd_CharfIsDigit(in_buf[i])))
             {
-               test_integer *= 10;
-               test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
-
-               if (test_integer > i32_min_abs)
-                  overflow_flag = true;
-
                i++;
             }
 
-            if (!overflow_flag)
-            {
-               //Exited due to running out of digits, either end of buffer or character identity.  Valid integer.
-               out_end = i;
-               i_rv = (int32_t)test_integer;
-               i_rv = -i_rv;
-               rv_found = true;
-            }
-            else
-            {
-               //Overflow.  Not a valid i32.  Parse failure.
-               out_end = in_start;
-               rv_found = false;
-               //i_rv set up in variable initialization.
-            }
+            out_end = i;
+            rv_found = true;
          }
          else
          {
             //'-' sign followed by non-digit.  Not a valid integer.
-            out_end = i;
-            rv_found = true;
-            //i_rv set up in variable initialization.
+            out_end = in_start;
+            rv_found = false;
          }
       }
       else if (LgCppDd_CharfIsDigit(in_buf[i]))
@@ -1123,18 +1091,16 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
                //Out of buffer, '0' was the only digit.  '0' is a correctly-formed integer.
                out_end = i;
                rv_found = true;
-               //i_rv set up in variable initialization.
             }
             else if (!LgCppDd_CharfIsDigit(in_buf[i]))
             {
                //This is valid.  '0' was the only digit.  '0' is a correctly-formed integer.
                out_end = i;
                rv_found = true;
-               //i_rv set up in variable initialization.
             }
             else
             {
-               //Not out of buffer, and next character, after a leading '0' is a digit.  Malformed
+               //Not out of buffer, and next character, after a leading '0', is a digit.  Malformed
                //integer, not valid.
                out_end = in_start;
                rv_found = false;
@@ -1142,42 +1108,15 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
          }
          else
          {
-            int64_t test_integer;
-            //64-bit signed integer used to calculate a running total as digits
-            //are analyzed.  It will be detected when/if this goes outside the
-            //bounds of a 32-bit signed integer, and at that point it would
-            //be clear that this is not a 32-bit signed integer.
-            bool overflow_flag = false;
-
             //First character is a non-'0' digit.  There is no preceding '-' sign.  So, this will parse
             //as a positive integer.
-            test_integer = 0;
-
-            while ((i <= nelem) && (LgCppDd_CharfIsDigit(in_buf[i])) && (!overflow_flag))
+            while ((i < nelem) && (LgCppDd_CharfIsDigit(in_buf[i])))
             {
-               test_integer *= 10;
-               test_integer += LgCppDd_CharfDigitToVal(in_buf[i]);
-
-               if (test_integer > i32_max)
-                  overflow_flag = true;
-
                i++;
             }
 
-            if (!overflow_flag)
-            {
-               //Exited due to running out of digits, either end of buffer or character identity.  Valid integer.
-               out_end = i;
-               i_rv = (int32_t)test_integer;
-               rv_found = true;
-            }
-            else
-            {
-               //Overflow.  Not a valid i32.  Parse failure.
-               out_end = in_start;
-               rv_found = false;
-               //i_rv set up in variable initialization.
-            }
+            out_end = i;
+            rv_found = true;
          }
       }
       else
@@ -1188,8 +1127,86 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
       }
    }
 
-   if (out_int32)
-      *out_int32 = i_rv;
+   if (out_found)
+      *out_found = rv_found;
+
+   return rv_found;
+}
+
+
+/*!
+ * \brief Attempts to parse a double-quoted string.  A double-quoted string can have the following
+ *        escapes embedded in it:
+ *           o '\"' for an embedded double-quote.
+ *           o '\\' for a backslash character.
+ *           o '\n' for an embedded Unix newline (ASCII 10, LF).
+ *           o '\Xnn' or '\xnn' for an arbitrary hexadecimal value, except that the value 0 may
+ *             not be encoded.
+ *
+ * \param[in]     in_buf         The buffer to parse.
+ * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
+ *                               the buffer, no invalid dreferencing will occur, out_end will be
+ *                               set to one byte beyond the end of the buffer, and nothing can
+ *                               be parsed.
+ * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
+ *                               be consumed, out_end will be set to the value of in_start.  If the
+ *                               buffer is fully consumed, out_end will be set to one beyond beyond
+ *                               the end of the buffer.
+ * \param[out]    out_dq_string  If a double-quoted string could be consumed (function returns true),
+ *                               the full string without the quotes, and with escape sequences processed.
+ *                               This function will not recognize a double-quoted string that contains
+ *                               0's (direct from in_buf), and because \X00 won't be processed, this
+ *                               will contain no 0's and so will be safe to transfer and
+ *                               manipulate as a C string.
+ * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
+ *                               nullptr is a valid value, and is a signal that the caller has no
+ *                               interest in receiving the value through the parameter list (it is
+ *                               still provided as a return value from the function).
+ *
+ * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
+ *                               of out_found).
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, std::string &out_dq_string, bool* out_found)
+{
+   bool rv_found = false;
+      //Value that will be returned to caller, both through the parameter list
+      //and through *out_found.
+   size_t nelem = in_buf.Nelem();
+      //Number of bytes in the passed in_buf.
+   size_t i;
+      //Index of byte from buffer being examined.
+
+   if (in_start >= nelem)
+   {
+      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
+      //start value).  In either case, the return value is false and out_end will be set
+      //to one past the end of the buffer.
+      out_end = nelem;
+      rv_found = false;
+   }
+   else
+   {
+      //Possible to parse.
+      i = in_start;
+      out_end = in_start;
+
+      //Skip past an opening double-quote if it exists.
+      if (in_buf[i] == (uint8_t)'\"')
+      {
+
+      }
+      else
+      {
+         //There is not the required starting double quote.  Can't be a double-quoted
+         //string.
+         out_end = in_start;
+         rv_found = false;
+      }
+   }
 
    if (out_found)
       *out_found = rv_found;

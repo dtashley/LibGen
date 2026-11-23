@@ -50,6 +50,11 @@ extern bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, 
 extern bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr, int32_t* out_int32 = nullptr);
 extern bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
+extern bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf,
+                                             size_t in_start,
+                                             size_t& out_end,
+                                             std::string& out_dq_string,
+                                             bool* out_found = nullptr);
 
 #endif
 

@@ -399,6 +399,32 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
             column_no += (tentative_token_end - i);
             i = tentative_token_end;
          }
+         else if (LgPrdpBu8ParseIntegerBlob(in_buf, i, tentative_token_end))
+         {
+            //Identifier was found.  This is a token.
+            if (local_debug)
+            {
+               std::cout << "LgCppDdParseLexCustA::Parse(): Identifier, IntegerBlob: " << i << " end: " << tentative_token_end << std::endl;
+            }
+
+            {
+               tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
+
+               //Form up the record to be added.
+               element_to_add.tokentype = LgCppDdParseCustLexATokenType::IntegerBlob;
+               element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
+               element_to_add.i32 = 0;
+               element_to_add.charnum = i + 1;
+               element_to_add.linenum = line_no;
+               element_to_add.columnnum = column_no;
+
+               //Add the record.
+               m_tokenlist.push_back(element_to_add);
+            }
+
+            column_no += (tentative_token_end - i);
+            i = tentative_token_end;
+         }
          else
          {
             //Incomplete parse.  Failure.
