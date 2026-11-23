@@ -45,9 +45,11 @@ extern bool LgPrdpBu8ParseCurlyBraceRight(const LgBufUint8& in_buf, size_t in_st
 extern bool LgPrdpBu8ParseSquareBracketLeft(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseSquareBracketRight(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseColon(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
+extern bool LgPrdpBu8ParseComma(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
-extern bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found, int32_t* out_int32);
+extern bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr, int32_t* out_int32 = nullptr);
+extern bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 
 #endif
 
