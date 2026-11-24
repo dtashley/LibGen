@@ -69,6 +69,51 @@ bool LgCppDd_CharfIsDigit(const char in_digit) noexcept
 
 
 /*!
+ * Determines whether an ASCII character is a hexadecimal digit ('0'-'9', 'a'-'f', 'A'-'F');
+ * returns <i>true</i> if so or <i>false</i> otherwise.
+ *
+ * \param[in]  in_digit          The character to test to determine if it is a hexadecimal digit.
+ * \returns                      <i>true</i> if the character is a hexadecimal digit, or <i>false</i>
+ *                               otherwise.
+ * \reentrancyandthreadsafety    This function is re-entrant and thread safe.
+ * \errorsandexceptions          No exceptions are possible.
+ */
+bool LgCppDd_CharfIsDigitHexadecimalLcOrUc(const char in_digit) noexcept
+{
+   switch (in_digit)
+   {
+      case '0':
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+      case '5':
+      case '6':
+      case '7':
+      case '8':
+      case '9':
+      case 'a':
+      case 'b':
+      case 'c':
+      case 'd':
+      case 'e':
+      case 'f':
+      case 'A':
+      case 'B':
+      case 'C':
+      case 'D':
+      case 'E':
+      case 'F':
+         return true;
+         break;
+      default:
+         return false;
+         break;
+   }
+}
+
+
+/*!
  * Determines whether an ASCII character is a lower-case letter; returns <i>true</i> if
  * so or <i>false</i> otherwise.
  *
@@ -449,6 +494,96 @@ unsigned LgCppDd_CharfDigitToVal(const char in_digit) noexcept
       default:   return 10;
                  break;
    }
+}
+
+
+/*!
+ * Maps from an ASCII hexadecimal digit, with either lower-case of upper-case letters,
+ * to its value.  For example, '3' maps to 3, and 'B' maps to 11.
+ *
+ * \param[in]  in_digit          The ASCII hexadecimal digit to convert to its digit value.
+ * \returns                      The value of the ASCII hexadecimal digit passed.  If the character
+ *                               passed is not an ASCII hexadecimal digit, the value of 16 is returned.
+ * \reentrancyandthreadsafety    This function is re-entrant and thread safe.
+ * \errorsandexceptions          No exceptions are possible.
+ */
+unsigned LgCppDd_CharfDigitHexadecimalToVal(const char in_digit) noexcept
+{
+   switch (in_digit)
+   {
+      case '0':  return 0;
+                 break;
+      case '1':  return 1;
+                 break;
+      case '2':  return 2;
+                 break;
+      case '3':  return 3;
+                 break;
+      case '4':  return 4;
+                 break;
+      case '5':  return 5;
+                 break;
+      case '6':  return 6;
+                 break;
+      case '7':  return 7;
+                 break;
+      case '8':  return 8;
+                 break;
+      case '9':  return 9;
+                 break;
+      case 'a':
+      case 'A':  return 10;
+                 break;
+      case 'b':
+      case 'B':  return 11;
+                 break;
+      case 'c':
+      case 'C':  return 12;
+                 break;
+      case 'd':
+      case 'D':  return 13;
+                 break;
+      case 'e':
+      case 'E':  return 14;
+                 break;
+      case 'f':
+      case 'F':  return 15;
+                 break;
+      default:   return 16;
+                 break;
+   }
+}
+
+
+/*!
+ * Maps from a two ASCII hexadecimal digit, each with either lower-case of upper-case letters,
+ * to the value as a hexadecimal constant, 0-255.
+ *
+ * \param[in]  in_digit_msb      The character containing the MSB digit.
+ * \param[in]  in_digit_lsb      The character containing the LSB digit.
+ * \returns                      The value of the pair of hexadecimal digits.  If either character
+ *                               passed is not a valid ASCII hexadecimal digit, the value of 256
+ *                               is returned.
+ * \reentrancyandthreadsafety    This function is re-entrant and thread safe.
+ * \errorsandexceptions          No exceptions are possible.
+ */
+unsigned LgCppDd_CharfDigitHexadecimalX2ToVal(const char in_digit_msb, const char in_digit_lsb) noexcept
+{
+   unsigned msb_val, lsb_val, rv;
+
+   msb_val = LgCppDd_CharfDigitHexadecimalToVal(in_digit_msb);
+   lsb_val = LgCppDd_CharfDigitHexadecimalToVal(in_digit_lsb);
+
+   if ((msb_val >= 16) || (lsb_val >= 16))
+   {
+      rv = 256;
+   }
+   else
+   {
+      rv = (msb_val << 4) | lsb_val;
+   }
+
+   return rv;
 }
 
 

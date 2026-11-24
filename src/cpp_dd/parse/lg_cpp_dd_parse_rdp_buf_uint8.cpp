@@ -1179,6 +1179,8 @@ bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start,
       //Number of bytes in the passed in_buf.
    size_t i;
       //Index of byte from buffer being examined.
+   std::string rv_string;
+      //Initializes to "".
 
    if (in_start >= nelem)
    {
@@ -1197,7 +1199,110 @@ bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start,
       //Skip past an opening double-quote if it exists.
       if (in_buf[i] == (uint8_t)'\"')
       {
+         bool exit_fail_flag = false;
+            //Set true if error detected where must exit and fail the parsing attempt.
 
+         i++;
+
+         //Skip through ordinary characters and escape sequences.  Stop at naked \0,
+         //end of buffer, or naked double-quotes.
+         while ((i < nelem) && (!exit_fail_flag) && (in_buf[i] != 0) && (in_buf[i] != (uint8_t)'\"'))
+         {
+            if (in_buf[i] == (uint8_t)'\\')  //Possible escape sequence.
+            {
+               //Look for "\\", which would be a single backslash.
+               if (((nelem - i) >= 2) && (in_buf[i+1] == (uint8_t)'\\'))
+               {
+                  //There is an additional character beyond the first '\', and it is also a '\'.
+                  //Remove them both and place a single character in the output string.
+                  rv_string += "\\";
+                  i += 2;
+               }
+               //Look for '\"', which would be a single backslash.
+               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'\"'))
+               {
+                  //There is an additional character beyond the first '\', a '"'.
+                  rv_string.push_back('\"');
+                  i += 2;
+               }
+               //Look for "\n", which would be a single backslash.
+               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'n'))
+               {
+                  //There is an additional character beyond the first '\', an 'n'.
+                  rv_string.push_back(10);
+                  i += 2;
+               }
+               //Look for escape sequence \xnn.
+               else if (
+                          ((nelem - i) >= 4)
+                          && 
+                          (
+                             (in_buf[i + 1] == (uint8_t)'x')
+                             ||
+                             (in_buf[i + 1] == (uint8_t)'X')
+                          )
+                          && 
+                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 2]))
+                          && 
+                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 3]))
+                       )
+               {
+                  uint8_t value_to_add;
+
+                  value_to_add = LgCppDd_CharfDigitHexadecimalX2ToVal(in_buf[i + 2], in_buf[i + 3]);
+
+                  rv_string.push_back(value_to_add);
+
+                  i += 4;
+               }
+               else
+               {
+                  //Unrecognized escape sequence.  That will fail the parse.
+                  exit_fail_flag = true;
+               }
+            }
+            else
+            {
+               //Ordinary character, not part of an escape sequence.
+               rv_string.push_back(in_buf[i]);
+               i++;
+            }
+         } //End while()
+
+         //We exited the while() loop for at least one of these reasons.  Have to treat individually.
+         //a)Ran out of buffer without finding terminating '\"'.
+         //b)Start of escape sequence, but no valid following characters.
+         //c)0 character in input.
+         //d)Normal exit with valid string.
+         if (exit_fail_flag)
+         {
+            //Exited due to bad escape sequence.  Parse fail.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else if (i >= nelem)
+         {
+            //Reached end without finding terminating '\"'.  Also a parse failure.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else if (in_buf[i] == 0)
+         {
+            //Encountered 0 character.  Also a parse failure.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else
+         {
+            //Reached end of string with proper '\"'.  This is the success path.
+            i++;  //Go to next character beyond closing quote.  This may be one past end of buffer.
+            out_end = i; //This is the proper end of the token:  next character is past closing quote.
+            rv_found = true;
+            //rv_string has been assigned correctly through concatenation.
+         }
       }
       else
       {
@@ -1207,6 +1312,8 @@ bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start,
          rv_found = false;
       }
    }
+
+   out_dq_string = rv_string;
 
    if (out_found)
       *out_found = rv_found;

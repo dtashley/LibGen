@@ -33,12 +33,15 @@
    #define LG_CPP_DD_CHARF_HPP_INCLUDED
 
    extern bool LgCppDd_CharfIsDigit(const char in_digit) noexcept;
+   extern bool LgCppDd_CharfIsDigitHexadecimalLcOrUc(const char in_digit) noexcept;
    extern bool LgCppDd_CharfIsLetterLc(const char in_char) noexcept;
    extern bool LgCppDd_CharfIsLetterUc(const char in_char) noexcept;
    extern bool LgCppDd_CharfIsLetter(const char in_char) noexcept;
    extern bool LgCppDd_CharfIsLetterOrDigit(const char in_char) noexcept;
    extern bool LgCppDd_CharfIsLetterDigitOrUnderscore(const char in_char) noexcept;
    extern unsigned LgCppDd_CharfDigitToVal(const char in_digit) noexcept;
+   extern unsigned LgCppDd_CharfDigitHexadecimalToVal(const char in_digit) noexcept;
+   extern unsigned LgCppDd_CharfDigitHexadecimalX2ToVal(const char in_digit_msb, const char in_digit_lsb) noexcept;
    extern bool LgCppDd_CharfAsciiCharIsLargelyPrintable(const char in_c) noexcept;
    extern char LgCppDd_CharfNibbleToLcHexDigit(const unsigned in_nibble) noexcept;
    extern void LgCppDd_CharfIntToLcHexRev(const int in_arg,
