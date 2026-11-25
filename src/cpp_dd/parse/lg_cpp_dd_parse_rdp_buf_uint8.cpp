@@ -220,6 +220,221 @@ bool LgPrdpBu8ParseSingleEolAnyPfm(const LgBufUint8& in_buf, size_t in_start, si
 
 
 /*!
+ * \brief Attempts to parse a C++ comment.  This would start with "//" and extend until the end of
+ *        the line, but not include EOL characters.
+ *
+ * \param[in]     in_buf         The buffer to parse.
+ * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
+ *                               the buffer, no invalid dreferencing will occur, out_end will be
+ *                               set to one byte beyond the end of the buffer, and nothing can
+ *                               be parsed.
+ * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
+ *                               be consumed, out_end will be set to the value of in_buf.  If the
+ *                               buffer is fully consumed, out_end will be set to one beyond beyond
+ *                               the end of the buffer.
+ * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
+ *                               nullptr is a valid value, and is a signal that the caller has no
+ *                               interest in receiving the value through the parameter list (it is
+ *                               still provided as a return value from the function).
+ *
+ * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
+ *                               of out_found).
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
+{
+   bool rv_found = false;
+   size_t nelem = in_buf.Nelem();
+   size_t i;
+
+   if (in_start >= nelem)
+   {
+      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
+      //start value).  In either case, the return value is false and out_end will be set
+      //to one past the end of the buffer.
+      out_end = nelem;
+   }
+   else
+   {
+      //Possible to parse.
+      i = in_start;
+      out_end = in_start;
+
+      //Try to absorb a single slash, if it is there.  Valid access guaranteed by test above.
+      if (in_buf[i] == (uint8_t)'/')
+      {
+         i++;
+
+         //Try to absorb the second slash, if it is there.
+         if ((i < nelem) && (in_buf[i] == (uint8_t)'/'))
+         {
+            i++;
+
+            //The second slash was there.  Advance until end of line or end of buffer.  It is
+            //possible that there are no bytes to consume.
+            while ((i < nelem) && ((in_buf[i] != 13) && (in_buf[i] != 10)))
+            {
+               i++;
+            }
+         }
+         else
+         {
+            //The second slash wasn't there.  Have to reset i for a failure return.
+            i = in_start;
+         }
+      }
+      else
+      {
+         //The first slash was not there, so will fail.
+      }
+
+      if (i != in_start)
+      {
+         //At least one byte was consumed.
+         rv_found = true;
+         out_end = i;
+      }
+   }
+
+   if (out_found)
+      *out_found = rv_found;
+
+   return rv_found;
+}
+
+
+/*!
+ * \brief Attempts to parse a single comma (',').
+ *
+ * \param[in]     in_buf         The buffer to parse.
+ * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
+ *                               the buffer, no invalid dreferencing will occur, out_end will be
+ *                               set to one byte beyond the end of the buffer, and nothing can
+ *                               be parsed.
+ * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
+ *                               be consumed, out_end will be set to the value of in_buf.  If the
+ *                               buffer is fully consumed, out_end will be set to one beyond beyond
+ *                               the end of the buffer.
+ * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
+ *                               nullptr is a valid value, and is a signal that the caller has no
+ *                               interest in receiving the value through the parameter list (it is
+ *                               still provided as a return value from the function).
+ *
+ * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
+ *                               of out_found).
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+bool LgPrdpBu8ParseComma(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
+{
+   bool rv_found = false;
+   size_t nelem = in_buf.Nelem();
+   size_t i;
+
+   if (in_start >= nelem)
+   {
+      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
+      //start value).  In either case, the return value is false and out_end will be set
+      //to one past the end of the buffer.
+      out_end = nelem;
+   }
+   else
+   {
+      //Possible to parse.
+      i = in_start;
+      out_end = in_start;
+
+      //Consume exactly one ':' if it exists.  Guaranteed in bounds by test above.
+      if (in_buf[i] == ',')
+      {
+         i++;
+      }
+
+      if (i != in_start)
+      {
+         //At least one byte was consumed.
+         rv_found = true;
+         out_end = i;
+      }
+   }
+
+   if (out_found)
+      *out_found = rv_found;
+
+   return rv_found;
+}
+
+
+/*!
+ * \brief Attempts to parse a single colon (':').
+ *
+ * \param[in]     in_buf         The buffer to parse.
+ * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
+ *                               the buffer, no invalid dreferencing will occur, out_end will be
+ *                               set to one byte beyond the end of the buffer, and nothing can
+ *                               be parsed.
+ * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
+ *                               be consumed, out_end will be set to the value of in_buf.  If the
+ *                               buffer is fully consumed, out_end will be set to one beyond beyond
+ *                               the end of the buffer.
+ * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
+ *                               nullptr is a valid value, and is a signal that the caller has no
+ *                               interest in receiving the value through the parameter list (it is
+ *                               still provided as a return value from the function).
+ *
+ * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
+ *                               of out_found).
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+bool LgPrdpBu8ParseColon(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
+{
+   bool rv_found = false;
+   size_t nelem = in_buf.Nelem();
+   size_t i;
+
+   if (in_start >= nelem)
+   {
+      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
+      //start value).  In either case, the return value is false and out_end will be set
+      //to one past the end of the buffer.
+      out_end = nelem;
+   }
+   else
+   {
+      //Possible to parse.
+      i = in_start;
+      out_end = in_start;
+
+      //Consume exactly one ':' if it exists.  Guaranteed in bounds by test above.
+      if (in_buf[i] == ':')
+      {
+         i++;
+      }
+
+      if (i != in_start)
+      {
+         //At least one byte was consumed.
+         rv_found = true;
+         out_end = i;
+      }
+   }
+
+   if (out_found)
+      *out_found = rv_found;
+
+   return rv_found;
+}
+
+
+/*!
  * \brief Attempts to parse a single left brace curly brace ('{').
  *
  * \param[in]     in_buf         The buffer to parse.
@@ -476,221 +691,6 @@ bool LgPrdpBu8ParseSquareBracketRight(const LgBufUint8& in_buf, size_t in_start,
 
 
 /*!
- * \brief Attempts to parse a single colon (':').
- *
- * \param[in]     in_buf         The buffer to parse.
- * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
- *                               the buffer, no invalid dreferencing will occur, out_end will be
- *                               set to one byte beyond the end of the buffer, and nothing can
- *                               be parsed.
- * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
- *                               be consumed, out_end will be set to the value of in_buf.  If the
- *                               buffer is fully consumed, out_end will be set to one beyond beyond
- *                               the end of the buffer.
- * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
- *                               nullptr is a valid value, and is a signal that the caller has no
- *                               interest in receiving the value through the parameter list (it is
- *                               still provided as a return value from the function).
- *
- * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
- *                               of out_found).
- *
- * \reentrancyandthreadsafety    Not evaluated.
- *
- * \errorsandexceptions          Out of memory is a possible exception.
- */
-bool LgPrdpBu8ParseColon(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
-{
-   bool rv_found = false;
-   size_t nelem = in_buf.Nelem();
-   size_t i;
-
-   if (in_start >= nelem)
-   {
-      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
-      //start value).  In either case, the return value is false and out_end will be set
-      //to one past the end of the buffer.
-      out_end = nelem;
-   }
-   else
-   {
-      //Possible to parse.
-      i = in_start;
-      out_end = in_start;
-
-      //Consume exactly one ':' if it exists.  Guaranteed in bounds by test above.
-      if (in_buf[i] == ':')
-      {
-         i++;
-      }
-
-      if (i != in_start)
-      {
-         //At least one byte was consumed.
-         rv_found = true;
-         out_end = i;
-      }
-   }
-
-   if (out_found)
-      *out_found = rv_found;
-
-   return rv_found;
-}
-
-
-/*!
- * \brief Attempts to parse a single comma (',').
- *
- * \param[in]     in_buf         The buffer to parse.
- * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
- *                               the buffer, no invalid dreferencing will occur, out_end will be
- *                               set to one byte beyond the end of the buffer, and nothing can
- *                               be parsed.
- * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
- *                               be consumed, out_end will be set to the value of in_buf.  If the
- *                               buffer is fully consumed, out_end will be set to one beyond beyond
- *                               the end of the buffer.
- * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
- *                               nullptr is a valid value, and is a signal that the caller has no
- *                               interest in receiving the value through the parameter list (it is
- *                               still provided as a return value from the function).
- *
- * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
- *                               of out_found).
- *
- * \reentrancyandthreadsafety    Not evaluated.
- *
- * \errorsandexceptions          Out of memory is a possible exception.
- */
-bool LgPrdpBu8ParseComma(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
-{
-   bool rv_found = false;
-   size_t nelem = in_buf.Nelem();
-   size_t i;
-
-   if (in_start >= nelem)
-   {
-      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
-      //start value).  In either case, the return value is false and out_end will be set
-      //to one past the end of the buffer.
-      out_end = nelem;
-   }
-   else
-   {
-      //Possible to parse.
-      i = in_start;
-      out_end = in_start;
-
-      //Consume exactly one ':' if it exists.  Guaranteed in bounds by test above.
-      if (in_buf[i] == ',')
-      {
-         i++;
-      }
-
-      if (i != in_start)
-      {
-         //At least one byte was consumed.
-         rv_found = true;
-         out_end = i;
-      }
-   }
-
-   if (out_found)
-      *out_found = rv_found;
-
-   return rv_found;
-}
-
-
-/*!
- * \brief Attempts to parse a C++ comment.  This would start with "//" and extend until the end of
- *        the line, but not include EOL characters.
- *
- * \param[in]     in_buf         The buffer to parse.
- * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
- *                               the buffer, no invalid dreferencing will occur, out_end will be
- *                               set to one byte beyond the end of the buffer, and nothing can
- *                               be parsed.
- * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
- *                               be consumed, out_end will be set to the value of in_buf.  If the
- *                               buffer is fully consumed, out_end will be set to one beyond beyond
- *                               the end of the buffer.
- * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
- *                               nullptr is a valid value, and is a signal that the caller has no
- *                               interest in receiving the value through the parameter list (it is
- *                               still provided as a return value from the function).
- *
- * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
- *                               of out_found).
- *
- * \reentrancyandthreadsafety    Not evaluated.
- *
- * \errorsandexceptions          Out of memory is a possible exception.
- */
-bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
-{
-   bool rv_found = false;
-   size_t nelem = in_buf.Nelem();
-   size_t i;
-
-   if (in_start >= nelem)
-   {
-      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
-      //start value).  In either case, the return value is false and out_end will be set
-      //to one past the end of the buffer.
-      out_end = nelem;
-   }
-   else
-   {
-      //Possible to parse.
-      i = in_start;
-      out_end = in_start;
-
-      //Try to absorb a single slash, if it is there.  Valid access guaranteed by test above.
-      if (in_buf[i] == (uint8_t)'/')
-      {
-         i++;
-
-         //Try to absorb the second slash, if it is there.
-         if ((i < nelem) && (in_buf[i] == (uint8_t)'/'))
-         {
-            i++;
-
-            //The second slash was there.  Advance until end of line or end of buffer.  It is
-            //possible that there are no bytes to consume.
-            while ((i < nelem) && ((in_buf[i] != 13) && (in_buf[i] != 10)))
-            {
-               i++;
-            }
-         }
-         else
-         {
-            //The second slash wasn't there.  Have to reset i for a failure return.
-            i = in_start;
-         }
-      }
-      else
-      {
-         //The first slash was not there, so will fail.
-      }
-
-      if (i != in_start)
-      {
-         //At least one byte was consumed.
-         rv_found = true;
-         out_end = i;
-      }
-   }
-
-   if (out_found)
-      *out_found = rv_found;
-
-   return rv_found;
-}
-
-
-/*!
  * \brief Attempts to parse a single standard identifier.  This would be one or more letters
  *        followed by zero or more letters, digits, and underscores.
  *
@@ -762,6 +762,194 @@ bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size
          out_end = i;
       }
    }
+
+   if (out_found)
+      *out_found = rv_found;
+
+   return rv_found;
+}
+
+
+/*!
+ * \brief Attempts to parse a double-quoted string.  A double-quoted string can have the following
+ *        escapes embedded in it:
+ *           o '\"' for an embedded double-quote.
+ *           o '\\' for a backslash character.
+ *           o '\n' for an embedded Unix newline (ASCII 10, LF).
+ *           o '\Xnn' or '\xnn' for an arbitrary hexadecimal value, except that the value 0 may
+ *             not be encoded.
+ *
+ * \param[in]     in_buf         The buffer to parse.
+ * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
+ *                               the buffer, no invalid dreferencing will occur, out_end will be
+ *                               set to one byte beyond the end of the buffer, and nothing can
+ *                               be parsed.
+ * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
+ *                               be consumed, out_end will be set to the value of in_start.  If the
+ *                               buffer is fully consumed, out_end will be set to one beyond beyond
+ *                               the end of the buffer.
+ * \param[out]    out_dq_string  If a double-quoted string could be consumed (function returns true),
+ *                               the full string without the quotes, and with escape sequences processed.
+ *                               This function will not recognize a double-quoted string that contains
+ *                               0's (direct from in_buf), and because \X00 won't be processed, this
+ *                               will contain no 0's and so will be safe to transfer and
+ *                               manipulate as a C string.
+ * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
+ *                               nullptr is a valid value, and is a signal that the caller has no
+ *                               interest in receiving the value through the parameter list (it is
+ *                               still provided as a return value from the function).
+ *
+ * \returns                      true if at least one byte could be consumed, or false otherwise (mirror
+ *                               of out_found).
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, std::string &out_dq_string, bool* out_found)
+{
+   bool rv_found = false;
+      //Value that will be returned to caller, both through the parameter list
+      //and through *out_found.
+   size_t nelem = in_buf.Nelem();
+      //Number of bytes in the passed in_buf.
+   size_t i;
+      //Index of byte from buffer being examined.
+   std::string rv_string;
+      //Initializes to "".
+
+   if (in_start >= nelem)
+   {
+      //The start index is one past the buffer (buffer exhausted), or even larger (invalid
+      //start value).  In either case, the return value is false and out_end will be set
+      //to one past the end of the buffer.
+      out_end = nelem;
+      rv_found = false;
+   }
+   else
+   {
+      //Possible to parse.
+      i = in_start;
+      out_end = in_start;
+
+      //Skip past an opening double-quote if it exists.
+      if (in_buf[i] == (uint8_t)'\"')
+      {
+         bool exit_fail_flag = false;
+            //Set true if error detected where must exit and fail the parsing attempt.
+
+         i++;
+
+         //Skip through ordinary characters and escape sequences.  Stop at naked \0,
+         //end of buffer, or naked double-quotes.
+         while ((i < nelem) && (!exit_fail_flag) && (in_buf[i] != 0) && (in_buf[i] != (uint8_t)'\"'))
+         {
+            if (in_buf[i] == (uint8_t)'\\')  //Possible escape sequence.
+            {
+               //Look for "\\", which would be a single backslash.
+               if (((nelem - i) >= 2) && (in_buf[i+1] == (uint8_t)'\\'))
+               {
+                  //There is an additional character beyond the first '\', and it is also a '\'.
+                  //Remove them both and place a single character in the output string.
+                  rv_string += "\\";
+                  i += 2;
+               }
+               //Look for '\"', which would be a single backslash.
+               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'\"'))
+               {
+                  //There is an additional character beyond the first '\', a '"'.
+                  rv_string.push_back('\"');
+                  i += 2;
+               }
+               //Look for "\n", which would be a single backslash.
+               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'n'))
+               {
+                  //There is an additional character beyond the first '\', an 'n'.
+                  rv_string.push_back(10);
+                  i += 2;
+               }
+               //Look for escape sequence \xnn.
+               else if (
+                          ((nelem - i) >= 4)
+                          && 
+                          (
+                             (in_buf[i + 1] == (uint8_t)'x')
+                             ||
+                             (in_buf[i + 1] == (uint8_t)'X')
+                          )
+                          && 
+                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 2]))
+                          && 
+                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 3]))
+                       )
+               {
+                  uint8_t value_to_add;
+
+                  value_to_add = LgCppDd_CharfDigitHexadecimalX2ToVal(in_buf[i + 2], in_buf[i + 3]);
+
+                  rv_string.push_back(value_to_add);
+
+                  i += 4;
+               }
+               else
+               {
+                  //Unrecognized escape sequence.  That will fail the parse.
+                  exit_fail_flag = true;
+               }
+            }
+            else
+            {
+               //Ordinary character, not part of an escape sequence.
+               rv_string.push_back(in_buf[i]);
+               i++;
+            }
+         } //End while()
+
+         //We exited the while() loop for at least one of these reasons.  Have to treat individually.
+         //a)Ran out of buffer without finding terminating '\"'.
+         //b)Start of escape sequence, but no valid following characters.
+         //c)0 character in input.
+         //d)Normal exit with valid string.
+         if (exit_fail_flag)
+         {
+            //Exited due to bad escape sequence.  Parse fail.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else if (i >= nelem)
+         {
+            //Reached end without finding terminating '\"'.  Also a parse failure.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else if (in_buf[i] == 0)
+         {
+            //Encountered 0 character.  Also a parse failure.
+            out_end = in_start;
+            rv_found = false;
+            rv_string = "";
+         }
+         else
+         {
+            //Reached end of string with proper '\"'.  This is the success path.
+            i++;  //Go to next character beyond closing quote.  This may be one past end of buffer.
+            out_end = i; //This is the proper end of the token:  next character is past closing quote.
+            rv_found = true;
+            //rv_string has been assigned correctly through concatenation.
+         }
+      }
+      else
+      {
+         //There is not the required starting double quote.  Can't be a double-quoted
+         //string.
+         out_end = in_start;
+         rv_found = false;
+      }
+   }
+
+   out_dq_string = rv_string;
 
    if (out_found)
       *out_found = rv_found;
@@ -1135,13 +1323,8 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
 
 
 /*!
- * \brief Attempts to parse a double-quoted string.  A double-quoted string can have the following
- *        escapes embedded in it:
- *           o '\"' for an embedded double-quote.
- *           o '\\' for a backslash character.
- *           o '\n' for an embedded Unix newline (ASCII 10, LF).
- *           o '\Xnn' or '\xnn' for an arbitrary hexadecimal value, except that the value 0 may
- *             not be encoded.
+ * \brief Attempts to parse a blob.  An "blob" is any contiguous sequence of digits, letters, and
+ *        underscores.
  *
  * \param[in]     in_buf         The buffer to parse.
  * \param[in]     in_start       The index of the first byte to examine.  If this byte is outside
@@ -1149,15 +1332,9 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
  *                               set to one byte beyond the end of the buffer, and nothing can
  *                               be parsed.
  * \param[out]    out_end        One past the last byte consumed.  If the desired item could not
- *                               be consumed, out_end will be set to the value of in_start.  If the
+ *                               be consumed, out_end will be set to the value of in_buf.  If the
  *                               buffer is fully consumed, out_end will be set to one beyond beyond
  *                               the end of the buffer.
- * \param[out]    out_dq_string  If a double-quoted string could be consumed (function returns true),
- *                               the full string without the quotes, and with escape sequences processed.
- *                               This function will not recognize a double-quoted string that contains
- *                               0's (direct from in_buf), and because \X00 won't be processed, this
- *                               will contain no 0's and so will be safe to transfer and
- *                               manipulate as a C string.
  * \param[out]    out_found      true if at least one byte could be consumed, or false otherwise.
  *                               nullptr is a valid value, and is a signal that the caller has no
  *                               interest in receiving the value through the parameter list (it is
@@ -1170,7 +1347,7 @@ bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t
  *
  * \errorsandexceptions          Out of memory is a possible exception.
  */
-bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, std::string &out_dq_string, bool* out_found)
+bool LgPrdpBu8ParseBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found)
 {
    bool rv_found = false;
       //Value that will be returned to caller, both through the parameter list
@@ -1179,8 +1356,6 @@ bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start,
       //Number of bytes in the passed in_buf.
    size_t i;
       //Index of byte from buffer being examined.
-   std::string rv_string;
-      //Initializes to "".
 
    if (in_start >= nelem)
    {
@@ -1194,126 +1369,26 @@ bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf, size_t in_start,
    {
       //Possible to parse.
       i = in_start;
-      out_end = in_start;
 
-      //Skip past an opening double-quote if it exists.
-      if (in_buf[i] == (uint8_t)'\"')
+      //Go while have valid characters and buffer.
+      while ((i < nelem) && (LgCppDd_CharfIsLetterDigitOrUnderscore(in_buf[i])))
       {
-         bool exit_fail_flag = false;
-            //Set true if error detected where must exit and fail the parsing attempt.
-
          i++;
+      }
 
-         //Skip through ordinary characters and escape sequences.  Stop at naked \0,
-         //end of buffer, or naked double-quotes.
-         while ((i < nelem) && (!exit_fail_flag) && (in_buf[i] != 0) && (in_buf[i] != (uint8_t)'\"'))
-         {
-            if (in_buf[i] == (uint8_t)'\\')  //Possible escape sequence.
-            {
-               //Look for "\\", which would be a single backslash.
-               if (((nelem - i) >= 2) && (in_buf[i+1] == (uint8_t)'\\'))
-               {
-                  //There is an additional character beyond the first '\', and it is also a '\'.
-                  //Remove them both and place a single character in the output string.
-                  rv_string += "\\";
-                  i += 2;
-               }
-               //Look for '\"', which would be a single backslash.
-               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'\"'))
-               {
-                  //There is an additional character beyond the first '\', a '"'.
-                  rv_string.push_back('\"');
-                  i += 2;
-               }
-               //Look for "\n", which would be a single backslash.
-               else if (((nelem - i) >= 2) && (in_buf[i + 1] == (uint8_t)'n'))
-               {
-                  //There is an additional character beyond the first '\', an 'n'.
-                  rv_string.push_back(10);
-                  i += 2;
-               }
-               //Look for escape sequence \xnn.
-               else if (
-                          ((nelem - i) >= 4)
-                          && 
-                          (
-                             (in_buf[i + 1] == (uint8_t)'x')
-                             ||
-                             (in_buf[i + 1] == (uint8_t)'X')
-                          )
-                          && 
-                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 2]))
-                          && 
-                          (LgCppDd_CharfIsDigitHexadecimalLcOrUc(in_buf[i + 3]))
-                       )
-               {
-                  uint8_t value_to_add;
-
-                  value_to_add = LgCppDd_CharfDigitHexadecimalX2ToVal(in_buf[i + 2], in_buf[i + 3]);
-
-                  rv_string.push_back(value_to_add);
-
-                  i += 4;
-               }
-               else
-               {
-                  //Unrecognized escape sequence.  That will fail the parse.
-                  exit_fail_flag = true;
-               }
-            }
-            else
-            {
-               //Ordinary character, not part of an escape sequence.
-               rv_string.push_back(in_buf[i]);
-               i++;
-            }
-         } //End while()
-
-         //We exited the while() loop for at least one of these reasons.  Have to treat individually.
-         //a)Ran out of buffer without finding terminating '\"'.
-         //b)Start of escape sequence, but no valid following characters.
-         //c)0 character in input.
-         //d)Normal exit with valid string.
-         if (exit_fail_flag)
-         {
-            //Exited due to bad escape sequence.  Parse fail.
-            out_end = in_start;
-            rv_found = false;
-            rv_string = "";
-         }
-         else if (i >= nelem)
-         {
-            //Reached end without finding terminating '\"'.  Also a parse failure.
-            out_end = in_start;
-            rv_found = false;
-            rv_string = "";
-         }
-         else if (in_buf[i] == 0)
-         {
-            //Encountered 0 character.  Also a parse failure.
-            out_end = in_start;
-            rv_found = false;
-            rv_string = "";
-         }
-         else
-         {
-            //Reached end of string with proper '\"'.  This is the success path.
-            i++;  //Go to next character beyond closing quote.  This may be one past end of buffer.
-            out_end = i; //This is the proper end of the token:  next character is past closing quote.
-            rv_found = true;
-            //rv_string has been assigned correctly through concatenation.
-         }
+      if (i != in_start)
+      {
+         //We able to consume at least one character.
+         out_end = i;
+         rv_found = true;
       }
       else
       {
-         //There is not the required starting double quote.  Can't be a double-quoted
-         //string.
+         //Were not able to consume anything.
          out_end = in_start;
          rv_found = false;
       }
    }
-
-   out_dq_string = rv_string;
 
    if (out_found)
       *out_found = rv_found;

@@ -108,10 +108,8 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
    size_t line_no;
    size_t column_no;
    bool rv = true;
-   const bool local_debug = true;
+   constexpr bool local_debug = false;
    std::ostringstream oss;
-
-   //std::cout << "in Parse" << std::endl;
 
    //Loop through, looking for characters that don't belong.
    line_no = 1;
@@ -160,16 +158,7 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
 
       while ((i < n) && (!exit_flag))
       {
-         if (LgPrdpBu8ParseSingleEolAnyPfm(in_buf, i, tentative_token_end, nullptr, &line_no, &column_no))
-         {
-            //End of line found.  Advance line and column number appropriately.
-            if (local_debug)
-            {
-               std::cout << "LgCppDdParseLexCustA::Parse(): EOL, start: " << i << " end: " << tentative_token_end << std::endl;
-            }
-            i = tentative_token_end;
-         }
-         else if (LgPrdpBu8ParseSpcTbNoEols(in_buf, i, tentative_token_end))
+         if (LgPrdpBu8ParseSpcTbNoEols(in_buf, i, tentative_token_end))
          {
             //Whitespace was found.  Whitespace is not a token, so just remove.
             //it.
@@ -181,38 +170,21 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
             column_no += (tentative_token_end - i);
             i = tentative_token_end;
          }
+         else if (LgPrdpBu8ParseSingleEolAnyPfm(in_buf, i, tentative_token_end, nullptr, &line_no, &column_no))
+         {
+            //End of line found.  Advance line and column number appropriately.
+            if (local_debug)
+            {
+               std::cout << "LgCppDdParseLexCustA::Parse(): EOL, start: " << i << " end: " << tentative_token_end << std::endl;
+            }
+            i = tentative_token_end;
+         }
          else if (LgPrdpBu8ParseCppComment(in_buf, i, tentative_token_end))
          {
             //C++-style comment was found.  This is not a token, so just remove
             if (local_debug)
             {
                std::cout << "LgCppDdParseLexCustA::Parse(): C++-style comment, start: " << i << " end: " << tentative_token_end << std::endl;
-            }
-
-            column_no += (tentative_token_end - i);
-            i = tentative_token_end;
-         }
-         else if (LgPrdpBu8ParseColon(in_buf, i, tentative_token_end))
-         {
-            //Colon was found.  This is a token.
-            if (local_debug)
-            {
-               std::cout << "LgCppDdParseLexCustA::Parse(): ':', start: " << i << " end: " << tentative_token_end << std::endl;
-            }
-
-            {
-               tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
-
-               //Form up the record to be added.
-               element_to_add.tokentype        = LgCppDdParseCustLexATokenType::Colon;
-               element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
-               element_to_add.i32              = 0;
-               element_to_add.charnum          = i + 1;
-               element_to_add.linenum          = line_no;
-               element_to_add.columnnum        = column_no;
-
-               //Add the record.
-               m_tokenlist.push_back(element_to_add);
             }
 
             column_no += (tentative_token_end - i);
@@ -236,6 +208,32 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
                element_to_add.charnum = i + 1;
                element_to_add.linenum = line_no;
                element_to_add.columnnum = column_no;
+
+               //Add the record.
+               m_tokenlist.push_back(element_to_add);
+            }
+
+            column_no += (tentative_token_end - i);
+            i = tentative_token_end;
+         }
+         else if (LgPrdpBu8ParseColon(in_buf, i, tentative_token_end))
+         {
+            //Colon was found.  This is a token.
+            if (local_debug)
+            {
+               std::cout << "LgCppDdParseLexCustA::Parse(): ':', start: " << i << " end: " << tentative_token_end << std::endl;
+            }
+
+            {
+               tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
+
+               //Form up the record to be added.
+               element_to_add.tokentype        = LgCppDdParseCustLexATokenType::Colon;
+               element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
+               element_to_add.i32              = 0;
+               element_to_add.charnum          = i + 1;
+               element_to_add.linenum          = line_no;
+               element_to_add.columnnum        = column_no;
 
                //Add the record.
                m_tokenlist.push_back(element_to_add);
@@ -374,6 +372,32 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
             column_no += (tentative_token_end - i);
             i = tentative_token_end;
          }
+         else if (LgPrdpBu8ParseDoubleQuotedString(in_buf, i, tentative_token_end, dq_string))
+         {
+            //Double-quoted string was found.  This is a token.
+            if (local_debug)
+            {
+               std::cout << "LgCppDdParseLexCustA::Parse(): Identifier, DoubleQuotedString: " << i << " end: " << tentative_token_end << std::endl;
+            }
+
+            {
+               tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
+
+               //Form up the record to be added.
+               element_to_add.tokentype = LgCppDdParseCustLexATokenType::DoubleQuotedString;
+               element_to_add.tokentext = dq_string;
+               element_to_add.i32 = 0;
+               element_to_add.charnum = i + 1;
+               element_to_add.linenum = line_no;
+               element_to_add.columnnum = column_no;
+
+               //Add the record.
+               m_tokenlist.push_back(element_to_add);
+            }
+
+            column_no += (tentative_token_end - i);
+            i = tentative_token_end;
+         }
          else if (LgPrdpBu8Parse32BitSignedInteger(in_buf, i, tentative_token_end, nullptr, &out_int32))
          {
             //Identifier was found.  This is a token.
@@ -426,20 +450,20 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
             column_no += (tentative_token_end - i);
             i = tentative_token_end;
          }
-         else if (LgPrdpBu8ParseDoubleQuotedString(in_buf, i, tentative_token_end, dq_string))
+         else if (LgPrdpBu8ParseBlob(in_buf, i, tentative_token_end))
          {
-            //Double-quoted string was found.  This is a token.
+            //Identifier was found.  This is a token.
             if (local_debug)
             {
-               std::cout << "LgCppDdParseLexCustA::Parse(): Identifier, DoubleQuotedString: " << i << " end: " << tentative_token_end << std::endl;
+               std::cout << "LgCppDdParseLexCustA::Parse(): Identifier, Blob: " << i << " end: " << tentative_token_end << std::endl;
             }
 
             {
                tLgCppDdParseLexCustAStruct element_to_add;  //Will be constructed as it comes into scope.
 
                //Form up the record to be added.
-               element_to_add.tokentype = LgCppDdParseCustLexATokenType::DoubleQuotedString;
-               element_to_add.tokentext = dq_string;
+               element_to_add.tokentype = LgCppDdParseCustLexATokenType::Blob;
+               element_to_add.tokentext.append((char*)in_buf.GetBufPtr() + i, tentative_token_end - i);
                element_to_add.i32 = 0;
                element_to_add.charnum = i + 1;
                element_to_add.linenum = line_no;
@@ -458,10 +482,10 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
             if (local_debug)
             {
                std::cout << "LgCppDdParseLexCustA::Parse(): Unable to parse, start: " << i << std::endl;
-
-               out_warnings_and_errors.AppendFull(in_buf, "", "", i + 1, line_no, column_no, LgCppDdErrlistCdASeverity::High, "", "", "");
-               rv = false;
             }
+
+            out_warnings_and_errors.AppendFull(in_buf, "", "", i + 1, line_no, column_no, LgCppDdErrlistCdASeverity::High, "", "", "");
+            rv = false;
 
             exit_flag = true;
          }

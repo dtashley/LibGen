@@ -9,7 +9,7 @@
 //
 //Anyone is free to copy, modify, publish, use, compile, sell, or
 //distribute this software, either in source code form or as a compiled
-//binary, for any purpose, commercial or non - commercial, and by any
+//binary, for any purpose, commercial or non-commercial, and by any
 //means.
 //
 //In jurisdictions that recognize copyright laws, the author or authors
@@ -40,21 +40,22 @@
 
 extern bool LgPrdpBu8ParseSpcTbNoEols(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool * out_found = nullptr);
 extern bool LgPrdpBu8ParseSingleEolAnyPfm(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr, size_t* io_linenum = nullptr, size_t* io_colnum = nullptr);
+extern bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
+extern bool LgPrdpBu8ParseComma(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
+extern bool LgPrdpBu8ParseColon(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseCurlyBraceLeft(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseCurlyBraceRight(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseSquareBracketLeft(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseSquareBracketRight(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
-extern bool LgPrdpBu8ParseColon(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
-extern bool LgPrdpBu8ParseComma(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
-extern bool LgPrdpBu8ParseCppComment(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseStdIdentifier(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
-extern bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr, int32_t* out_int32 = nullptr);
-extern bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 extern bool LgPrdpBu8ParseDoubleQuotedString(const LgBufUint8& in_buf,
                                              size_t in_start,
                                              size_t& out_end,
                                              std::string& out_dq_string,
                                              bool* out_found = nullptr);
+extern bool LgPrdpBu8Parse32BitSignedInteger(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr, int32_t* out_int32 = nullptr);
+extern bool LgPrdpBu8ParseIntegerBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
+extern bool LgPrdpBu8ParseBlob(const LgBufUint8& in_buf, size_t in_start, size_t& out_end, bool* out_found = nullptr);
 
 #endif
 
