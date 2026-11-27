@@ -122,6 +122,8 @@ public:
    LgCppDdParseLexCustA() noexcept;
    ~LgCppDdParseLexCustA() noexcept;
    bool Parse(const LgBufUint8& in_buf, bool* out_success, LgCppDdErrlistCdA& out_warnings_and_errors);
+   size_t Ntokens(void);
+   void GetTokenCopy(size_t in_n, tLgCppDdParseLexCustAStruct &out_token);
    void EmitTokenListToStreamText(std::ostream& in_output_stream, const std::string in_title = "");
 };
 

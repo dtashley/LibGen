@@ -499,6 +499,56 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
 
 
 /*!
+ * \brief Returns the number of tokens present in the parser.
+ *
+ * \returns                                    Number of tokens in the parser.
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+size_t LgCppDdParseLexCustA::Ntokens(void)
+{
+   size_t rv;
+
+   rv = m_tokenlist.size();
+
+   return rv;
+}
+
+
+/*!
+ * \brief Provides the caller with a copy of the specified vector element.
+ *
+ * \param[in]     in_n                         Index of the element to provide a copy of.  The first index is [0],
+ *                                             and the valid range of values is [0] through [Ntokens - 1].
+ *                                             The index is checked for validity, and no undesirable behavior will result
+ *                                             if in_n is out of range.
+ * \param[out]    out_token                    Caller's variable where the record describing the token will be copied.
+ *                                             If in_n is out of range, the caller's record will be set to a freshly
+ *                                             constructed record.
+ *
+ * \reentrancyandthreadsafety    Not evaluated.
+ *
+ * \errorsandexceptions          Out of memory is a possible exception.
+ */
+void LgCppDdParseLexCustA::GetTokenCopy(size_t in_n, tLgCppDdParseLexCustAStruct& out_token)
+{
+   size_t nelem;
+   tLgCppDdParseLexCustAStruct rv;
+      //Record to be copied out to the caller's area.  Because of structure definition,
+      //all fields should be initialized automatically.
+
+   nelem = m_tokenlist.size();
+
+   if (in_n < nelem)
+      rv = m_tokenlist[in_n];
+
+   out_token = rv;
+}
+
+
+/*!
  * \brief Emits the record of an individual token to the specified output stream, using text
  *        suitable for console-mode output.
  *
