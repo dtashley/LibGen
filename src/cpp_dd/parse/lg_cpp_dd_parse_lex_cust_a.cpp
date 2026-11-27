@@ -604,7 +604,7 @@ static void LgCppDdParseLexCustA_EmitTokenToStreamText(std::ostream& in_output_s
  *
  * \errorsandexceptions          Out of memory is a possible exception.
  */
-void LgCppDdParseLexCustA::EmitTokenListToStreamText(std::ostream& in_output_stream, const std::string in_title)
+void LgCppDdParseLexCustA::EmitTokenListToStreamText(std::ostream& in_output_stream, const std::string in_title) const
 {
    size_t n_in_list;
       //Number of elements in the list.
