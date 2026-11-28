@@ -507,7 +507,7 @@ bool LgCppDdParseLexCustA::Parse(const LgBufUint8& in_buf, bool* out_success, Lg
  *
  * \errorsandexceptions          Out of memory is a possible exception.
  */
-size_t LgCppDdParseLexCustA::Ntokens(void)
+size_t LgCppDdParseLexCustA::Ntokens(void) const
 {
    size_t rv;
 
@@ -532,7 +532,7 @@ size_t LgCppDdParseLexCustA::Ntokens(void)
  *
  * \errorsandexceptions          Out of memory is a possible exception.
  */
-void LgCppDdParseLexCustA::GetTokenCopy(size_t in_n, tLgCppDdParseLexCustAStruct& out_token)
+void LgCppDdParseLexCustA::GetTokenCopy(size_t in_n, tLgCppDdParseLexCustAStruct& out_token) const
 {
    size_t nelem;
    tLgCppDdParseLexCustAStruct rv;
